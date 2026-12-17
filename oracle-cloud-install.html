@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run SMS in the Cloud (Oracle Free Tier)</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;max-width:860px;margin:0 auto;padding:2rem 1.2rem 4rem;line-height:1.6;color:#1f2937}
+h1{font-size:1.9rem;margin-top:0} h2{margin-top:2.2rem;border-bottom:1px solid #e5e7eb;padding-bottom:.3rem}
+code{background:#f3f4f6;padding:.1rem .35rem;border-radius:4px;font-size:.9em}
+pre{background:#111827;color:#f9fafb;padding:1rem;border-radius:8px;overflow-x:auto} pre code{background:none;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:1rem 0} th,td{border:1px solid #e5e7eb;padding:.5rem .6rem;text-align:left;vertical-align:top} th{background:#f9fafb}
+blockquote{margin:1rem 0;padding:.6rem 1rem;background:#eff6ff;border-left:4px solid #3b82f6}
+a{color:#2563eb}
+</style></head><body>
+<p><a href="index.html">&larr; Back to downloads</a></p>
+<h1>Running SMS in the Cloud on Oracle (Free Tier)</h1>
+<p>This guide puts Service Management System on a small cloud server that runs 24/7,
+so the office and the field crew can reach it from anywhere, without a computer
+left on at the shop. With Oracle Cloud's <strong>Always Free</strong> resources the server itself
+costs nothing. The only typical cost is a domain name (about $10–15 a year).</p>
+<p>Expect about an hour the first time. You don't need to know Linux. You'll copy and
+paste three or four commands.</p>
+<blockquote>
+<p><strong>Before you start</strong>
+- A credit or debit card for Oracle's identity check (no PIN-only debit cards or
+  prepaid/virtual cards). Oracle places a temporary hold that your bank releases.
+- Your SMS license key.
+- For the recommended setup: a domain name, or a willingness to buy one (~$10/yr).</p>
+</blockquote>
+<hr />
+<h2>Which way should people reach SMS?</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What staff open</th>
+<th>Needs a domain</th>
+<th>Installs anything on phones</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Cloudflare Tunnel</strong> (recommended)</td>
+<td><code>https://sms.yourcompany.com</code></td>
+<td>Yes</td>
+<td>No</td>
+<td>Free for business use. No open ports on the server. Real HTTPS.</td>
+</tr>
+<tr>
+<td><strong>B. Tailscale</strong></td>
+<td><code>https://sms.&lt;name&gt;.ts.net</code></td>
+<td>No</td>
+<td>Yes, Tailscale app on every device</td>
+<td>Very private. Check Tailscale's plan terms for business use.</td>
+</tr>
+<tr>
+<td><strong>C. ZeroTier</strong></td>
+<td><code>http://10.x.x.x:8347</code></td>
+<td>No</td>
+<td>Yes, ZeroTier app on every device</td>
+<td>Free plan is personal/non-commercial and limited to 10 devices.</td>
+</tr>
+</tbody>
+</table>
+<p>Pick <strong>A</strong> unless you have a reason not to. Field techs just open a web page, and
+nothing on the server is exposed to the internet except through Cloudflare.</p>
+<hr />
+<h2>Step 1 — Create an Oracle Cloud account</h2>
+<ol>
+<li>Go to <strong>cloud.oracle.com/free</strong> and choose <strong>Start for free</strong>.</li>
+<li>Fill in your details and verify your email.</li>
+<li><strong>Home region:</strong> pick the one nearest to you. <em>This can't be changed later</em>, and
+   Always Free servers can only be created in it. Busy regions sometimes run out of
+   free servers. If a nearby smaller region is offered, it can be easier to get one.</li>
+<li>Enter your card for identity verification and finish sign-up. It can take a few
+   minutes (occasionally longer) for the account to be ready.</li>
+</ol>
+<h2>Step 2 — Upgrade to Pay As You Go (recommended, still $0)</h2>
+<p>A plain free account works, but Oracle may <strong>reclaim "idle" free servers</strong>, and SMS
+is idle most of the night. Upgrading to Pay As You Go is widely reported to stop
+idle reclamation and to make free ARM servers easier to get. <strong>You still pay nothing
+as long as you stay inside the Always Free limits</strong> below.</p>
+<ol>
+<li>In the Oracle console: <strong>☰ menu → Billing &amp; Cost Management → Upgrade and Manage
+   Payment</strong>, then choose <strong>Upgrade to Pay As You Go</strong>.</li>
+<li>Set a safety net: <strong>Billing → Budgets → Create Budget</strong>, amount <strong>$1</strong>, with an
+   email alert. If anything ever starts costing money you'll know right away.</li>
+</ol>
+<h2>Step 3 — Create the server (VM)</h2>
+<ol>
+<li><strong>☰ → Compute → Instances → Create instance.</strong></li>
+<li><strong>Name:</strong> <code>sms</code>.</li>
+<li><strong>Image and shape → Edit:</strong></li>
+<li><strong>Image:</strong> <em>Canonical Ubuntu</em> (the newest LTS, e.g. 24.04). Not "Minimal".</li>
+<li><strong>Shape:</strong> <em>Ampere</em> → <strong>VM.Standard.A1.Flex</strong>. Set <strong>2 OCPUs</strong> and <strong>12 GB</strong>
+     memory. That is the whole Always Free ARM allowance, and it's far more than SMS needs.
+     (If you want to keep room for a second server, 1 OCPU / 6 GB is still plenty.)</li>
+<li>Look for the <strong>"Always Free-eligible"</strong> label.</li>
+<li><strong>Networking:</strong> keep the defaults (new virtual cloud network, public subnet,
+   <strong>assign a public IPv4 address</strong>).</li>
+<li><strong>Add SSH keys:</strong> choose <strong>Generate a key pair for me</strong> and click <strong>Save private
+   key</strong>. Keep that file safe; it's how you get in.</li>
+<li><strong>Boot volume:</strong> leave the default size (about 47–50 GB). Free storage is 200 GB total.</li>
+<li>Click <strong>Create</strong>. After a minute or two the status turns green (<strong>Running</strong>). Copy the
+   <strong>Public IP address</strong>.</li>
+</ol>
+<blockquote>
+<p><strong>"Out of capacity" / "Out of host capacity"?</strong> Oracle has run out of free ARM
+servers in that area for the moment. Try a different <strong>Availability Domain</strong> in the
+same screen, or try again later (it can take hours or days). As a fallback you can
+pick <strong>VM.Standard.E2.1.Micro</strong> (also Always Free). It's much smaller (1 GB RAM),
+but SMS runs on it for a small team; the installer adds swap memory automatically.</p>
+</blockquote>
+<p>You do <strong>not</strong> need to open any firewall ports for options A or B. Oracle's default
+firewall only allows SSH, and that's what we want.</p>
+<h2>Step 4 — Connect to the server</h2>
+<p>The easiest way is the browser: on the instance page click <strong>Connect → Cloud Shell</strong>
+or <strong>Console connection</strong>. Or from a Mac/Linux Terminal (Windows: PowerShell):</p>
+<pre><code class="language-bash">chmod 600 ~/Downloads/ssh-key-*.key          # Mac/Linux only, first time
+ssh -i ~/Downloads/ssh-key-*.key ubuntu@&lt;PUBLIC_IP&gt;
+</code></pre>
+<p>Type <code>yes</code> the first time it asks. You're in when the prompt shows <code>ubuntu@sms</code>.</p>
+<h2>Step 5 — Get a domain onto Cloudflare (option A only)</h2>
+<ol>
+<li>Create a free account at <strong>dash.cloudflare.com</strong>.</li>
+<li>Either <strong>buy a domain in Cloudflare</strong> (<em>Domain Registration → Register Domains</em>,
+   sold at cost) or <strong>add a domain you already own</strong> (<em>Add a site</em>, Free plan) and
+   change its nameservers at your registrar to the two Cloudflare gives you. That
+   switch can take from minutes to a day.</li>
+</ol>
+<h2>Step 6 — Create the tunnel (option A only)</h2>
+<ol>
+<li>In Cloudflare: <strong>Zero Trust</strong> (first time: choose a team name and the <strong>Free</strong> plan)
+   → <strong>Networks → Tunnels → Create a tunnel</strong> → <strong>Cloudflared</strong> → name it <code>sms</code>.</li>
+<li>On the install screen choose <strong>Debian</strong> and copy the command shown. It contains a long
+   <strong>token</strong> (the part after <code>service install</code>). You only need the token.</li>
+<li>Click <strong>Next</strong> to <strong>Public Hostname</strong>:</li>
+<li><strong>Subdomain:</strong> <code>sms</code> · <strong>Domain:</strong> your domain</li>
+<li><strong>Service type:</strong> <code>HTTP</code> · <strong>URL:</strong> <code>localhost:8347</code></li>
+<li><strong>Save tunnel.</strong></li>
+</ol>
+<p>(Optional: <strong>Zero Trust → Access → Applications</strong> can add an extra sign-in, such as an
+emailed code, before anyone even sees the SMS login page. It's free for up to 50 users.)</p>
+<h2>Step 7 — Install SMS</h2>
+<p>Paste <strong>one</strong> of these into the server, replacing the placeholder:</p>
+<p><strong>Option A — Cloudflare Tunnel</strong></p>
+<pre><code class="language-bash">curl -fsSL https://davidpeele.github.io/sms-download-page/cloud-install.sh -o cloud-install.sh
+sudo bash cloud-install.sh --mode cloudflare --token PASTE_TOKEN_HERE
+</code></pre>
+<p><strong>Option B — Tailscale</strong> (first create a free account at tailscale.com; in its admin
+console, under <em>DNS</em>, turn on <strong>MagicDNS</strong> and <strong>HTTPS Certificates</strong>)</p>
+<pre><code class="language-bash">curl -fsSL https://davidpeele.github.io/sms-download-page/cloud-install.sh -o cloud-install.sh
+sudo bash cloud-install.sh --mode tailscale
+</code></pre>
+<p>It prints a login link; open it and approve the server. Then install the Tailscale
+app on each phone/computer that will use SMS and sign in with the same account.</p>
+<p><strong>Option C — ZeroTier</strong> (create a network at my.zerotier.com and copy its Network ID)</p>
+<pre><code class="language-bash">curl -fsSL https://davidpeele.github.io/sms-download-page/cloud-install.sh -o cloud-install.sh
+sudo bash cloud-install.sh --mode zerotier --network YOUR_NETWORK_ID
+</code></pre>
+<p>Then approve the server under the network's <strong>Members</strong> list, and install ZeroTier on
+each device that will use SMS.</p>
+<p>Not sure? Run <code>sudo bash cloud-install.sh</code> with nothing after it and it will ask.</p>
+<p>The script updates Ubuntu, turns on automatic security updates, installs Docker and
+SMS, and sets up the connection you picked. SMS only listens inside the server, and
+the tunnel is the only way in. When it finishes it prints the address to open.</p>
+<h2>Step 8 — First run</h2>
+<p>Open the address (e.g. <code>https://sms.yourcompany.com</code>), enter your license key, and
+create your admin account. To move an existing SMS over, make a backup on the old
+computer (<strong>Admin → Backup</strong>) and restore it here (<strong>Admin → Restore</strong>).</p>
+<hr />
+<h2>Keeping it safe</h2>
+<ul>
+<li><strong>Backups:</strong> SMS keeps automatic backups on the server in <code>/opt/sms/data/backups</code>.
+  A cloud server is still one machine, so <strong>regularly download a backup</strong> from
+  <strong>Admin → Backup</strong> to the office computer. For extra protection, in Oracle go to
+  <strong>Block Storage → Boot Volumes → your volume → Backups</strong> and assign a backup policy
+  (Always Free includes 5 volume backups).</li>
+<li><strong>Updates:</strong> use <strong>Admin → Updates</strong> in SMS as usual, or re-run <code>cloud-install.sh</code>.</li>
+<li><strong>Email:</strong> SMS sends email through your own SMTP settings, same as a local install.
+  Use port 587 (Oracle blocks outgoing port 25).</li>
+<li><strong>Keep the SSH key file</strong> somewhere safe. Without it you can only reach the server
+  through the Oracle console.</li>
+</ul>
+<h2>Always Free limits (as of December 2026)</h2>
+<p>Oracle lowered the free ARM allowance in June 2026. It's now <strong>2 OCPUs and 12 GB of
+memory in total</strong> (1,500 OCPU-hours and 9,000 GB-hours a month), plus two
+E2.1.Micro servers, 200 GB of disk, and 10 TB of outbound traffic a month. One SMS
+server uses a small fraction of this. Check Oracle's <em>Always Free Resources</em> page if
+you're planning anything bigger, and keep the $1 budget alert on.</p>
+<h2>Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloudflare shows <em>Error 1033</em></td>
+<td>The tunnel isn't connected. On the server: <code>sudo systemctl restart cloudflared</code>, then <code>journalctl -u cloudflared -n 50</code>.</td>
+</tr>
+<tr>
+<td>Cloudflare shows <em>502 Bad Gateway</em></td>
+<td>SMS isn't running. <code>docker ps</code>, then <code>cd /opt/sms &amp;&amp; sudo docker compose up -d</code>. Check that the tunnel's service URL is <code>localhost:8347</code>.</td>
+</tr>
+<tr>
+<td>Tailscale address doesn't load</td>
+<td>Turn on MagicDNS and HTTPS in the Tailscale admin console, then <code>sudo tailscale serve --bg http://127.0.0.1:8347</code>.</td>
+</tr>
+<tr>
+<td>Server disappeared / stopped</td>
+<td>Free accounts can have idle servers reclaimed. Upgrade to Pay As You Go (step 2), recreate the VM, and restore your latest backup.</td>
+</tr>
+<tr>
+<td>Can't create the A1 server</td>
+<td>See "Out of capacity" in step 3.</td>
+</tr>
+</tbody>
+</table>
+</body></html>

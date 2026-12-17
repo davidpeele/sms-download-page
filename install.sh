@@ -14,6 +14,11 @@ IMAGE="davidpeele/service-management-system:latest"
 APP_DIR="/opt/sms"
 DATA_DIR="${APP_DIR}/data"
 PORT=8347
+# Optional: SMS_BIND=127.0.0.1 publishes the port on loopback only (used by
+# cloud-install.sh when a tunnel such as Cloudflare or Tailscale fronts SMS).
+SMS_BIND="${SMS_BIND:-}"
+PORT_SPEC="${PORT}:${PORT}"
+[ -n "${SMS_BIND}" ] && PORT_SPEC="${SMS_BIND}:${PORT}:${PORT}"
 
 say()  { printf '\n\033[1;36m==>\033[0m %s\n' "$*"; }
 ok()   { printf '\033[1;32m  ✓\033[0m %s\n' "$*"; }
@@ -78,7 +83,7 @@ services:
     image: ${IMAGE}
     container_name: sms_app
     ports:
-      - "${PORT}:${PORT}"
+      - "${PORT_SPEC}"
     volumes:
       - ${DATA_DIR}:/app/data
       - /var/run/docker.sock:/var/run/docker.sock

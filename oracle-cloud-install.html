@@ -19,11 +19,13 @@ costs nothing. The only typical cost is a domain name (about $10–15 a year).</
 <p>Expect about an hour the first time. You don't need to know Linux. You'll copy and
 paste three or four commands.</p>
 <blockquote>
-<p><strong>Before you start</strong>
-- A credit or debit card for Oracle's identity check (no PIN-only debit cards or
-  prepaid/virtual cards). Oracle places a temporary hold that your bank releases.
-- Your SMS license key.
-- For the recommended setup: a domain name, or a willingness to buy one (~$10/yr).</p>
+<p><strong>Before you start</strong></p>
+<ul>
+<li>A credit or debit card for Oracle's identity check (no PIN-only debit cards or
+  prepaid/virtual cards). Oracle places a temporary hold that your bank releases.</li>
+<li>Your SMS license key.</li>
+<li>For the recommended setup: a domain name, or a willingness to buy one (~$10/yr).</li>
+</ul>
 </blockquote>
 <hr />
 <h2>Which way should people reach SMS?</h2>
@@ -89,12 +91,14 @@ as long as you stay inside the Always Free limits</strong> below.</p>
 <ol>
 <li><strong>☰ → Compute → Instances → Create instance.</strong></li>
 <li><strong>Name:</strong> <code>sms</code>.</li>
-<li><strong>Image and shape → Edit:</strong></li>
+<li><strong>Image and shape → Edit:</strong><ul>
 <li><strong>Image:</strong> <em>Canonical Ubuntu</em> (the newest LTS, e.g. 24.04). Not "Minimal".</li>
 <li><strong>Shape:</strong> <em>Ampere</em> → <strong>VM.Standard.A1.Flex</strong>. Set <strong>2 OCPUs</strong> and <strong>12 GB</strong>
-     memory. That is the whole Always Free ARM allowance, and it's far more than SMS needs.
-     (If you want to keep room for a second server, 1 OCPU / 6 GB is still plenty.)</li>
+ memory. That is the whole Always Free ARM allowance, and it's far more than SMS needs.
+ (If you want to keep room for a second server, 1 OCPU / 6 GB is still plenty.)</li>
 <li>Look for the <strong>"Always Free-eligible"</strong> label.</li>
+</ul>
+</li>
 <li><strong>Networking:</strong> keep the defaults (new virtual cloud network, public subnet,
    <strong>assign a public IPv4 address</strong>).</li>
 <li><strong>Add SSH keys:</strong> choose <strong>Generate a key pair for me</strong> and click <strong>Save private
@@ -133,9 +137,11 @@ ssh -i ~/Downloads/ssh-key-*.key ubuntu@&lt;PUBLIC_IP&gt;
    → <strong>Networks → Tunnels → Create a tunnel</strong> → <strong>Cloudflared</strong> → name it <code>sms</code>.</li>
 <li>On the install screen choose <strong>Debian</strong> and copy the command shown. It contains a long
    <strong>token</strong> (the part after <code>service install</code>). You only need the token.</li>
-<li>Click <strong>Next</strong> to <strong>Public Hostname</strong>:</li>
+<li>Click <strong>Next</strong> to <strong>Public Hostname</strong>:<ul>
 <li><strong>Subdomain:</strong> <code>sms</code> · <strong>Domain:</strong> your domain</li>
 <li><strong>Service type:</strong> <code>HTTP</code> · <strong>URL:</strong> <code>localhost:8347</code></li>
+</ul>
+</li>
 <li><strong>Save tunnel.</strong></li>
 </ol>
 <p>(Optional: <strong>Zero Trust → Access → Applications</strong> can add an extra sign-in, such as an
